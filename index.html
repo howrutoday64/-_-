@@ -136,6 +136,7 @@
 
     function init() {
         const eggContainer = document.getElementById('egg-visuals');
+        eggContainer.innerHTML = '<span>🪺</span>'; // Reset
         for(let i=0; i<18; i++) {
             const span = document.createElement('span');
             span.className = 'egg-unit';
@@ -145,103 +146,9 @@
         }
 
         const grid = document.getElementById('word-grid');
+        grid.innerHTML = '';
         wordData.forEach((item, index) => {
             const card = document.createElement('div');
             card.className = 'word-card';
             card.id = `card-${index}`;
-            card.innerHTML = `<span>${index + 1}. ${item.word}</span><span class="status-icon">💎</span>`;
-            card.onclick = () => openChallenge(index);
-            grid.appendChild(card);
-        });
-    }
-
-    function openChallenge(index) {
-        document.getElementById('writing-screen').style.display = 'flex';
-        document.getElementById('current-word-title').innerText = `${wordData[index].img} ${wordData[index].word}`;
-        const container = document.getElementById('canvas-container');
-        container.innerHTML = '';
-        writers = [];
-        writersFinishedStatus = [];
-
-        const currentBoxSize = window.innerWidth < 600 ? 170 : 220;
-
-        wordData[index].word.split('').forEach((char, i) => {
-            const div = document.createElement('div');
-            div.id = `char-${i}`;
-            div.className = 'hanzi-box';
-            container.appendChild(div);
-
-            const writer = HanziWriter.create(div.id, char, {
-                width: currentBoxSize,
-                height: currentBoxSize,
-                padding: 15,
-                strokeColor: '#000000',      // 完成後顯示純黑
-                highlightColor: '#4caf50',   // 正確時閃爍綠色回饋
-                drawingColor: '#007AFF',     // 書寫時的筆跡設為明亮的藍色
-                drawingWidth: 25,            // 大幅加粗手寫筆跡，防止不顯示
-                showOutline: true,
-                outlineColor: '#F0F0F0',
-                strokeFadeDuration: 0,       // 關鍵修正：寫對後立刻切換顏色，不留消失動畫
-                strokeAnimationSpeed: 25,
-                delayBetweenStrokes: 0
-            });
-
-            writersFinishedStatus[i] = false;
-
-            writer.quiz({
-                onCorrectStroke: function(data) {
-                    document.getElementById('hint-msg').innerText = "太棒了！繼續寫下一個筆劃。";
-                    if (data.strokesRemaining === 0) {
-                        writersFinishedStatus[i] = true;
-                        checkWordComplete(index);
-                    }
-                },
-                onMistake: function(data) {
-                    document.getElementById('hint-msg').innerText = "筆順不對哦，請看提示再試一次。";
-                    // 寫錯時閃爍正確筆劃的引導動畫
-                    writer.animateStroke(data.strokeNum); 
-                }
-            });
-            writers.push(writer);
-        });
-    }
-
-    function checkWordComplete(wordIndex) {
-        if (writersFinishedStatus.every(status => status === true)) {
-            setTimeout(() => {
-                document.getElementById('snd-egg-joy').play();
-                completed.add(wordIndex);
-                updateUI();
-                closeChallenge();
-                if (completed.size === 18) showFinal();
-            }, 600);
-        }
-    }
-
-    function updateUI() {
-        document.getElementById('prog-num').innerText = completed.size;
-        completed.forEach(idx => {
-            const egg = document.getElementById(`egg-unit-${idx}`);
-            if(egg) egg.classList.add('active');
-            const card = document.getElementById(`card-${idx}`);
-            if(card) {
-                card.classList.add('completed');
-                card.querySelector('.status-icon').innerText = '✅';
-            }
-        });
-    }
-
-    function closeChallenge() {
-        document.getElementById('writing-screen').style.display = 'none';
-        document.getElementById('hint-msg').innerText = "";
-    }
-
-    function showFinal() {
-        document.getElementById('snd-applause').play();
-        document.getElementById('final-screen').style.display = 'flex';
-    }
-
-    init();
-</script>
-</body>
-</html>
+            card.innerHTML = `<span>${index + 1}. ${item.word}
