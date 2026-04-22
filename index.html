@@ -3,152 +3,319 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>恐龍詞語大冒險 - 筆跡強化版</title>
+    <title>恐龍文字大冒險 - 詞語臨摹</title>
     <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
     <style>
         :root {
-            --forest-green: #9edb8a;
-            --box-bg: #f1f8e9;
-            --success: #4caf50;
-            --char-size: 220px;
+            --dino-green: #9cd67d;
+            --dino-brown: #8d6e63;
+            --dino-yellow: #fff59d;
+            --soft-pink: #fce4ec;
         }
 
-        body, html {
-            margin: 0; padding: 0; width: 100%; height: 100%;
-            font-family: "Microsoft JhengHei", sans-serif;
-            background-color: var(--forest-green);
-            overflow: hidden; touch-action: none;
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: #e0f2f1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            touch-action: none;
         }
 
-        #game-wrapper {
-            width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;
-        }
-
-        #top-progress-section {
-            width: 95%; background: white; border-radius: 40px; 
-            margin-top: 10px; padding: 10px; box-sizing: border-box;
-            display: flex; flex-direction: column; align-items: center;
+        /* 頂部鳥巢計數器 */
+        #header {
+            width: 100%;
+            background: var(--dino-green);
+            padding: 10px 0;
+            text-align: center;
             box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
 
-        .egg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
-        .egg-unit { font-size: 20px; opacity: 0.15; transition: 0.5s; }
-        .egg-unit.active { opacity: 1; filter: drop-shadow(0 0 8px gold); transform: scale(1.2); }
-
-        #menu-screen {
-            flex: 1; width: 95%; background: white; border-radius: 30px;
-            margin: 10px 0; overflow-y: auto; padding: 15px; box-sizing: border-box;
+        .nest-container {
+            display: inline-block;
+            background: #fff;
+            padding: 5px 20px;
+            border-radius: 50px;
+            border: 3px solid var(--dino-brown);
         }
 
-        .word-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .egg-icon { font-size: 24px; margin: 0 2px; filter: grayscale(1); transition: 0.3s; }
+        .egg-active { filter: grayscale(0); animation: glow 1s infinite alternate; }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 5px #fff; }
+            to { text-shadow: 0 0 15px gold; }
+        }
+
+        /* 冒險地圖/選單 */
+        #game-map {
+            width: 90%;
+            max-width: 600px;
+            margin: 20px auto;
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
 
         .word-card {
-            background: var(--box-bg); border: 2px solid #c5e1a5; border-radius: 15px;
-            padding: 12px; display: flex; justify-content: space-between; align-items: center;
+            background: #f1f8e9;
+            border: 2px solid var(--dino-green);
+            border-radius: 12px;
+            padding: 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+
+        .word-card:active { transform: scale(0.95); }
+        .word-card.done { background: #dcedc8; opacity: 0.8; }
+
+        /* 書寫區域 */
+        #writing-area {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .illustration {
+            font-size: 80px;
+            margin-bottom: 10px;
+            background: white;
+            border-radius: 50%;
+            width: 120px;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .canvas-row {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .writer-container {
+            background: #fff;
+            border: 4px solid var(--dino-brown);
+            border-radius: 10px;
+            position: relative;
+            background-image: 
+                linear-gradient(to right, #f0f0f0 1px, transparent 1px),
+                linear-gradient(to bottom, #f0f0f0 1px, transparent 1px),
+                linear-gradient(to right, #e0e0e0 2px, transparent 2px),
+                linear-gradient(to bottom, #e0e0e0 2px, transparent 2px);
+            background-size: 50% 50%, 50% 50%, 100% 100%, 100% 100%;
+        }
+
+        /* 勳章彈窗 */
+        #modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .medal-box {
+            background: white;
+            padding: 30px;
+            border-radius: 30px;
+            border: 8px solid var(--dino-yellow);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
+
+        .btn {
+            margin-top: 20px;
+            padding: 10px 30px;
+            background: var(--dino-green);
+            border: none;
+            border-radius: 20px;
+            font-size: 18px;
+            color: white;
+            font-weight: bold;
             cursor: pointer;
         }
-        .word-card.completed { background: #dcedc8; border-color: var(--success); }
 
-        #writing-screen {
-            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: white; z-index: 100;
-            flex-direction: column; align-items: center; justify-content: center;
-        }
-
-        .canvas-container {
-            display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; 
-            margin: 10px 0; padding: 25px;
-            background: #fff; border: 6px solid #76c7c0; border-radius: 25px;
-        }
-
-        .hanzi-box { 
-            width: var(--char-size); 
-            height: var(--char-size); 
-            border: 2px solid #ddd; 
-            position: relative;
-            background-color: #fff;
-            /* 米字格 */
-            background-image: 
-                linear-gradient(45deg, transparent 49.5%, #f0f0f0 50%, transparent 50.5%),
-                linear-gradient(-45deg, transparent 49.5%, #f0f0f0 50%, transparent 50.5%),
-                linear-gradient(to right, transparent 49.5%, #f0f0f0 50%, transparent 50.5%),
-                linear-gradient(to bottom, transparent 49.5%, #f0f0f0 50%, transparent 50.5%);
-        }
-
-        .btn-back {
-            padding: 12px 30px; background: #76c7c0; color: white; border: none;
-            border-radius: 25px; font-weight: bold; font-size: 18px; cursor: pointer;
-        }
-
-        #final-screen {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: white; z-index: 1000; flex-direction: column; align-items: center; justify-content: center;
-        }
-
-        @media (max-width: 600px) {
-            :root { --char-size: 170px; }
-            .canvas-container { gap: 10px; padding: 15px; }
-        }
+        h2 { color: var(--dino-brown); margin: 10px 0; }
     </style>
 </head>
 <body>
 
-<div id="game-wrapper">
-    <div id="top-progress-section">
-        <div class="egg-row" id="egg-visuals"><span>🪺</span></div>
-        <div style="font-weight:bold; margin-top:5px;">進度：<span id="prog-num">0</span>/18</div>
+<div id="header">
+    <div class="nest-container">
+        🪺 <span id="egg-counter"></span>
+    </div>
+    <div style="font-size: 14px; color: #5d4037; font-weight: bold; margin-top: 5px;">冒險進度：<span id="progress-text">0/18</span></div>
+</div>
+
+<div id="game-map">
     </div>
 
-    <div id="menu-screen">
-        <div class="word-grid" id="word-grid"></div>
-    </div>
+<div id="writing-area">
+    <button class="btn" onclick="goBack()" style="background:#90a4ae; margin-bottom: 20px;">⬅ 返回地圖</button>
+    <div class="illustration" id="word-img">🦖</div>
+    <h2 id="current-word-text">詞語</h2>
+    <div class="canvas-row" id="canvas-row">
+        </div>
+    <p id="hint" style="color: #ef5350; font-weight: bold; margin-top: 15px; height: 20px;"></p>
+</div>
 
-    <div id="writing-screen">
-        <button class="btn-back" onclick="closeChallenge()">⬅ 返回清單</button>
-        <div id="current-word-title" style="font-size: 32px; color: #2e7d32; font-weight: bold; margin: 10px 0;"></div>
-        <div class="canvas-container" id="canvas-container"></div>
-        <p style="color: #ff5722; font-weight: bold; font-size: 20px; min-height: 24px;" id="hint-msg"></p>
-    </div>
-
-    <div id="final-screen">
-        <div style="font-size: 150px;">🥚</div>
-        <h1 style="color: #ff5722;">大冒險成功！</h1>
-        <button onclick="location.reload()" style="padding: 15px 45px; border-radius: 35px; border:none; background:#4caf50; color:white; font-size:20px; cursor:pointer;">重新開始</button>
+<div id="modal">
+    <div class="medal-box">
+        <div style="font-size: 100px;">🥚✨🦖</div>
+        <h1 style="color: #ff7043;">恭喜！詞語勇士</h1>
+        <p>你成功孵化了一隻小恐龍！</p>
+        <button class="btn" onclick="closeModal()">繼續冒險</button>
     </div>
 </div>
 
-<audio id="snd-egg-joy" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3"></audio>
-<audio id="snd-applause" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3"></audio>
-
 <script>
-    const wordData = [
-        { word: "文具", img: "✏️" }, { word: "筆", img: "🖋️" }, { word: "顏色筆", img: "🖍️" },
+    const vocabulary = [
+        { word: "文具", img: "✏️" }, { word: "筆", img: "🖋️" }, { word: "橡皮", img: "🧼" },
         { word: "尺子", img: "📏" }, { word: "紙", img: "📄" }, { word: "書", img: "📖" },
         { word: "門", img: "🚪" }, { word: "書包", img: "🎒" }, { word: "桌子", img: "🪑" },
-        { word: "椅子", img: "🪑" }, { word: "手冊", img: "📒" }, { word: "功課", img: "📝" },
-        { word: "老師", img: "👩‍🏫" }, { word: "同學", img: "🧑‍🤝‍🧑" }, { word: "學校", img: "🏫" },
-        { word: "校長", img: "👨‍💼" }, { word: "上課", img: "⏰" }, { word: "放學", img: "🏠" }
+        { word: "椅子", img: "🪑" }, { word: "手冊", img: "📔" }, { word: "功課", img: "📝" },
+        { word: "老師", img: "👩‍🏫" }, { word: "同學", img: "👦👧" }, { word: "學校", img: "🏫" },
+        { word: "校長", img: "👨‍💼" }, { word: "上課", img: "🔔" }, { word: "放學", img: "🚌" }
     ];
 
-    let completed = new Set();
+    let completedWords = JSON.parse(localStorage.getItem('dino_progress')) || [];
     let writers = [];
-    let writersFinishedStatus = [];
 
-    function init() {
-        const eggContainer = document.getElementById('egg-visuals');
-        eggContainer.innerHTML = '<span>🪺</span>'; // Reset
-        for(let i=0; i<18; i++) {
-            const span = document.createElement('span');
-            span.className = 'egg-unit';
-            span.id = `egg-unit-${i}`;
-            span.innerText = '🥚';
-            eggContainer.appendChild(span);
-        }
-
-        const grid = document.getElementById('word-grid');
-        grid.innerHTML = '';
-        wordData.forEach((item, index) => {
+    // 初始化選單
+    function initMap() {
+        const map = document.getElementById('game-map');
+        map.innerHTML = '';
+        vocabulary.forEach((item, index) => {
+            const isDone = completedWords.includes(item.word);
             const card = document.createElement('div');
-            card.className = 'word-card';
-            card.id = `card-${index}`;
-            card.innerHTML = `<span>${index + 1}. ${item.word}
+            card.className = `word-card ${isDone ? 'done' : ''}`;
+            card.innerHTML = `<span>${index + 1}. ${item.word}</span> <span>${isDone ? '✅' : '💎'}</span>`;
+            card.onclick = () => startWriting(item);
+            map.appendChild(card);
+        });
+        updateCounter();
+    }
+
+    function updateCounter() {
+        const counter = document.getElementById('egg-counter');
+        counter.innerHTML = '';
+        for(let i=0; i<vocabulary.length; i++) {
+            const span = document.createElement('span');
+            span.className = `egg-icon ${i < completedWords.length ? 'egg-active' : ''}`;
+            span.innerHTML = '🥚';
+            counter.appendChild(span);
+        }
+        document.getElementById('progress-text').innerText = `${completedWords.length}/${vocabulary.length}`;
+    }
+
+    function startWriting(item) {
+        document.getElementById('game-map').style.display = 'none';
+        document.getElementById('writing-area').style.display = 'flex';
+        document.getElementById('word-img').innerText = item.img;
+        document.getElementById('current-word-text').innerText = item.word;
+        
+        const container = document.getElementById('canvas-row');
+        container.innerHTML = '';
+        writers = [];
+
+        // 漢字組件配置（符合香港教育局字形：艹 分開, 及 內為 又）
+        const writerOptions = {
+            width: 160,
+            height: 160,
+            padding: 5,
+            showOutline: true,
+            strokeAnimationSpeed: 1,
+            delayBetweenStrokes: 200,
+            strokeColor: '#333',
+            outlineColor: '#eee',
+            drawingColor: '#2196f3',
+            drawingLineWidth: 8,
+            showHintAfterMisses: 1, // 錯誤一次即顯示提示
+            // 加載符合香港字形的數據集路徑 (這裡使用 Hanzi Writer 默認，
+            // 實務中如需100%嚴格對比，需加載對應的 JSON 筆劃路徑)
+        };
+
+        const chars = item.word.split('');
+        let completedChars = 0;
+
+        chars.forEach((char, idx) => {
+            const div = document.createElement('div');
+            div.className = 'writer-container';
+            div.id = `char-${idx}`;
+            container.appendChild(div);
+
+            const writer = HanziWriter.create(`char-${idx}`, char, writerOptions);
+            writer.quiz({
+                onMistake: (strokeData) => {
+                    document.getElementById('hint').innerText = "哎呀！筆順不對喔，再試試看！";
+                    setTimeout(() => { document.getElementById('hint').innerText = ""; }, 1500);
+                },
+                onCorrectStroke: () => {
+                    document.getElementById('hint').innerText = "好棒！";
+                },
+                onComplete: () => {
+                    completedChars++;
+                    if (completedChars === chars.length) {
+                        finishWord(item.word);
+                    }
+                }
+            });
+            writers.push(writer);
+        });
+    }
+
+    function finishWord(word) {
+        if (!completedWords.includes(word)) {
+            completedWords.push(word);
+            localStorage.setItem('dino_progress', JSON.stringify(completedWords));
+        }
+        
+        setTimeout(() => {
+            document.getElementById('modal').style.display = 'flex';
+        }, 500);
+    }
+
+    function goBack() {
+        document.getElementById('game-map').style.display = 'grid';
+        document.getElementById('writing-area').style.display = 'none';
+        initMap();
+    }
+
+    function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+        goBack();
+    }
+
+    // 初始化頁面
+    initMap();
+</script>
+
+</body>
+</html>
